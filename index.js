@@ -38,7 +38,8 @@ async function startBot() {
   const sock = makeWASocket({
     auth: state,
     logger,
-    browser: Browsers.ubuntu('Chrome'),
+    
+    browser: ['Ubuntu', 'Chrome', '20.0.04'],
     printQRInTerminal: false,
     markOnlineOnConnect: false,
     syncFullHistory: false
