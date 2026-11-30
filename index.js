@@ -66,16 +66,27 @@ async function startBot() {
     }
   });
 
-  if (!state.creds.registered) {
-    const code = await sock.requestPairingCode(
-      config.phone.replace(/\D/g, '')
-    );
+  // PAIRING CODE
+if (!state.creds.registered) {
+  console.log('Menunggu koneksi WhatsApp...');
+
+  await new Promise(resolve => setTimeout(resolve, 5000));
+
+  try {
+    const phone = config.phone.replace(/\D/g, '');
+
+    const code = await sock.requestPairingCode(phone);
 
     console.log('======================');
     console.log('FIRMANTAT PAIRING CODE');
     console.log(code);
     console.log('======================');
+
+  } catch (error) {
+    console.error('GAGAL MEMINTA PAIRING CODE:', error);
+    throw error;
   }
+}
 
   const processed = new Set();
 
