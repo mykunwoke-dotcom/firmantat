@@ -1,3 +1,4 @@
+
 import makeWASocket, {
   Browsers,
   DisconnectReason,
@@ -37,7 +38,7 @@ async function startBot() {
   const sock = makeWASocket({
     auth: state,
     logger,
-    browser: Browsers.ubuntu('FIRMANTAT'),
+    browser: Browsers.ubuntu('Chrome'),
     printQRInTerminal: false,
     markOnlineOnConnect: false,
     syncFullHistory: false
@@ -45,8 +46,13 @@ async function startBot() {
 
   sock.ev.on('creds.update', saveCreds);
 
-  sock.ev.on('connection.update', async (update) => {
+  // CONNECTION UPDATE
+  sock.ev.on('connection.update', (update) => {
     const { connection, lastDisconnect } = update;
+
+    if (connection === 'connecting') {
+      console.log('Menghubungkan ke WhatsApp...');
+    }
 
     if (connection === 'open') {
       console.log('FIRMANTAT BERHASIL TERHUBUNG!');
@@ -67,27 +73,46 @@ async function startBot() {
   });
 
   // PAIRING CODE
-if (!state.creds.registered) {
-  console.log('Menunggu koneksi WhatsApp...');
-
-  await new Promise(resolve => setTimeout(resolve, 5000));
-
-  try {
+  if (!state.creds.registered) {
     const phone = config.phone.replace(/\D/g, '');
 
-    const code = await sock.requestPairingCode(phone);
+    console.log('Menunggu koneksi WhatsApp...');
 
-    console.log('======================');
-    console.log('FIRMANTAT PAIRING CODE');
-    console.log(code);
-    console.log('======================');
+    try {
+      let attempts = 0;
 
-  } catch (error) {
-    console.error('GAGAL MEMINTA PAIRING CODE:', error);
-    throw error;
+      while (sock.ws.readyState !== 1 && attempts < 30) {
+        await new Promise(resolve =>
+          setTimeout(resolve, 1000)
+        );
+
+        attempts++;
+      }
+
+      if (sock.ws.readyState !== 1) {
+        throw new Error(
+          'WebSocket gagal terbuka setelah 30 detik'
+        );
+      }
+
+      const code = await sock.requestPairingCode(phone);
+
+      console.log('======================');
+      console.log('FIRMANTAT PAIRING CODE');
+      console.log(code);
+      console.log('======================');
+
+    } catch (error) {
+      console.error(
+        'GAGAL MEMINTA PAIRING CODE:',
+        error
+      );
+
+      throw error;
+    }
   }
-}
 
+  // MESSAGE HANDLER
   const processed = new Set();
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
@@ -146,7 +171,7 @@ WOILAH CIK, MAU APA REK? 😭😹`
         continue;
       }
 
-      // RESET
+      // RESET MEMORY
       if (text.toLowerCase() === '.resetask') {
         resetMemory(jid);
 
@@ -161,7 +186,7 @@ WOILAH CIK, MAU APA REK? 😭😹`
         continue;
       }
 
-      // ASK
+      // AI ASK
       if (!/^\.ask(?:\s|$)/i.test(text)) continue;
 
       const question = text.replace(/^\.ask/i, '').trim();
